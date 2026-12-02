@@ -282,6 +282,23 @@ void drumkv1_ui::resetTuning (void)
 }
 
 
+void drumkv1_ui::setCompressEQPreset ( int index )
+{
+	m_pDrumk->setCompressEQPreset(index);
+}
+
+int drumkv1_ui::compressEQPreset (void) const
+{
+	return m_pDrumk->compressEQPreset();
+}
+
+
+void drumkv1_ui::resetCompressEQPreset (void)
+{
+	m_pDrumk->resetCompressEQPreset();
+}
+
+
 // MIDI note/octave name helper (static).
 QString drumkv1_ui::noteName ( int note )
 {

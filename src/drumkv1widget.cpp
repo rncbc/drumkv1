@@ -817,6 +817,15 @@ void drumkv1widget::updateParamEx (
 			m_ui.Dca1Decay2Knob->value()
 		);
 		break;
+	case drumkv1::DYN1_COMPRESS:
+		if (fValue > 0.5f) {
+			drumkv1_config *pConfig = drumkv1_config::getInstance();
+			if (pConfig) {
+				const int iCompressEQPreset = pConfig->iDefaultEQPreset + 1;
+				updateParam(drumkv1::DYN1_COMPRESS, float(iCompressEQPreset));
+			}
+		}
+		break;
 	default:
 		break;
 	}

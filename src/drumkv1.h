@@ -227,6 +227,11 @@ public:
 
 	virtual void updateTuning() = 0;
 
+	void setCompressEQPreset(int index);
+	int compressEQPreset() const;
+
+	void resetCompressEQPreset();
+
 private:
 
 	drumkv1_impl *m_pImpl;

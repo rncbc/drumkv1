@@ -715,6 +715,8 @@ struct drumkv1_dyn
 {
 	drumkv1_port compress;
 	drumkv1_port limiter;
+
+	int compress0;
 };
 
 
@@ -1101,6 +1103,11 @@ public:
 
 	void resetTuning();
 
+	void setCompressEQPreset(int index);
+	int compressEQPreset() const;
+
+	void resetCompressEQPreset();
+
 	void process_midi(uint8_t *data, uint32_t size);
 	void process(float **ins, float **outs, uint32_t nframes);
 
@@ -1282,6 +1289,9 @@ drumkv1_impl::drumkv1_impl (
 
 	// special case for sample element switching
 	m_key = new drumkv1_port();
+
+	// compress/eq. index (default)
+	m_dyn.compress0 = 0;
 
 	// local buffers none yet
 	m_sfxs = nullptr;
@@ -2024,8 +2034,10 @@ void drumkv1_impl::allSoundOff (void)
 		m_flanger[k].reset();
 		m_phaser[k].reset();
 		m_delay[k].reset();
-		m_comp[k].reset();
+	//	m_comp[k].reset();
 	}
+
+	resetCompressEQPreset();
 
 	m_reverb.setSampleRate(m_srate);
 	m_reverb.reset();
@@ -2240,6 +2252,41 @@ void drumkv1_impl::resetTuning (void)
 }
 
 
+void drumkv1_impl::setCompressEQPreset ( int index )
+{
+	m_dyn.compress.set_value(float(index));
+	m_dyn.compress0 = index;
+
+	resetCompressEQPreset();
+}
+
+
+int drumkv1_impl::compressEQPreset (void) const
+{
+	return int(m_dyn.compress.value());
+}
+
+
+void drumkv1_impl::resetCompressEQPreset (void)
+{
+	const int i = compressEQPreset() - 2;
+	if (i >= 0 && i < m_config.eq_presets.count()) {
+		const drumkv1_eq_preset& slot = m_config.eq_presets.at(i);
+		for (uint16_t k = 0; k < m_nchannels; ++k) {
+			drumkv1_fx_comp& comp = m_comp[k];
+			comp.reset_attack(slot.attack);
+			comp.reset_release(slot.release);
+			comp.reset_low_band(slot.low.freq,   slot.low.q,  slot.low.gain);
+			comp.reset_mid_band(slot.mid.freq,   slot.mid.q,  slot.mid.gain);
+			comp.reset_high_band(slot.high.freq, slot.high.q, slot.high.gain);
+		}
+	} else {
+		for (uint16_t k = 0; k < m_nchannels; ++k)
+			m_comp[k].reset_legacy();
+	}
+}
+
+
 // all stabilize
 
 void drumkv1_impl::stabilize (void)
@@ -2343,6 +2390,12 @@ void drumkv1_impl::process ( float **ins, float **outs, uint32_t nframes )
 				drumkv1_wave::Shape(*elem->lfo1.shape), *elem->lfo1.width);
 		}
 		elem = elem->next();
+	}
+
+	const int dyn_compress = int(*m_dyn.compress);
+	if (dyn_compress > 0 && m_dyn.compress0 != dyn_compress) {
+		m_dyn.compress0 = dyn_compress;
+		resetCompressEQPreset();
 	}
 
 	// per voice
@@ -2550,7 +2603,7 @@ void drumkv1_impl::process ( float **ins, float **outs, uint32_t nframes )
 		uint32_t n;
 		float *sfx = m_sfxs[k];
 		// compressor
-		if (int(*m_dyn.compress) > 0)
+		if (dyn_compress > 0)
 			m_comp[k].process(sfx, nframes);
 		// limiter
 		if (int(*m_dyn.limiter) > 0) {
@@ -3266,6 +3319,23 @@ const char *drumkv1::tuningKeyMapFile (void) const
 void drumkv1::resetTuning (void)
 {
 	m_pImpl->resetTuning();
+}
+
+
+void drumkv1::setCompressEQPreset ( int index )
+{
+	m_pImpl->setCompressEQPreset(index);
+}
+
+int drumkv1::compressEQPreset (void) const
+{
+	return m_pImpl->compressEQPreset();
+}
+
+
+void drumkv1::resetCompressEQPreset (void)
+{
+	m_pImpl->resetCompressEQPreset();
 }
 
 
