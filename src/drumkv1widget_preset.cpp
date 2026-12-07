@@ -27,6 +27,7 @@
 
 #include <QToolButton>
 #include <QComboBox>
+#include <QLineEdit>
 
 #include <QMessageBox>
 #include <QFileInfo>
@@ -139,6 +140,12 @@ QString drumkv1widget_preset::preset (void) const
 	return m_pComboBox->currentPreset();
 }
 
+
+void drumkv1widget_preset::setPresetPlaceholder ( const QString& sPreset )
+{
+	if (m_pComboBox->lineEdit())
+		m_pComboBox->lineEdit()->setPlaceholderText(sPreset);
+}
 
 // Check whether current preset may be reset.
 bool drumkv1widget_preset::queryPreset (void)

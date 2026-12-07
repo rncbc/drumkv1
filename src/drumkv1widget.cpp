@@ -1120,6 +1120,12 @@ void drumkv1widget::clearPreset (void)
 }
 
 
+void drumkv1widget::setPresetPlaceholder ( const QString& sPreset )
+{
+	m_ui.Preset->setPresetPlaceholder(sPreset);
+}
+
+
 // Preset renewal.
 void drumkv1widget::newPreset (void)
 {

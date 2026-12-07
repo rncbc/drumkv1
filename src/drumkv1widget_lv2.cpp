@@ -108,6 +108,7 @@ drumkv1widget_lv2::drumkv1widget_lv2 ( drumkv1_lv2 *pDrumk,
 	}
 
 	// Initialize (user) interface stuff...
+	m_pDrumk = pDrumk;
 	m_pDrumkUi = new drumkv1_lv2ui(pDrumk, controller, write_function);
 
 #ifdef CONFIG_LV2_UI_EXTERNAL
@@ -121,6 +122,7 @@ drumkv1widget_lv2::drumkv1widget_lv2 ( drumkv1_lv2 *pDrumk,
 
 	// Initialise preset stuff...
 	clearPreset();
+	updatePresetPlaceholder();
 
 	// Initial update, always...
 	refreshElements();
@@ -249,6 +251,68 @@ void drumkv1widget_lv2::updateParam (
 	}
 
 	m_pDrumkUi->write_function(index, fValue);
+}
+
+void drumkv1widget_lv2::newPreset (void)
+{
+	drumkv1widget::newPreset();
+
+	if (m_pDrumk) {
+		m_pDrumk->setPresetName(QString());
+		m_pDrumk->setPresetDirty(false);
+		setPresetPlaceholder(QString());
+	}
+}
+
+bool drumkv1widget_lv2::loadPreset (
+	const QString& sPreset, const QString& sPresetFile )
+{
+	const bool bLoad = drumkv1widget::loadPreset(sPreset, sPresetFile);
+
+	if (bLoad && m_pDrumk) {
+		m_pDrumk->setPresetName(sPreset);
+		m_pDrumk->setPresetDirty(false);
+		updatePresetPlaceholder();
+	}
+
+	return bLoad;
+}
+
+bool drumkv1widget_lv2::savePreset (
+	const QString& sPreset, const QString& sPresetFile )
+{
+	const bool bSave = drumkv1widget::savePreset(sPreset, sPresetFile);
+
+	if (bSave && m_pDrumk) {
+		m_pDrumk->setPresetName(sPreset);
+		m_pDrumk->setPresetDirty(false);
+		setPresetPlaceholder(sPreset);
+	}
+
+	return bSave;
+}
+
+void drumkv1widget_lv2::updateDirtyPreset ( bool bDirtyPreset )
+{
+	drumkv1widget::updateDirtyPreset(bDirtyPreset);
+
+	if (m_pDrumk) {
+		if (bDirtyPreset && !m_pDrumk->presetName().isEmpty())
+			m_pDrumk->setPresetDirty(true);
+		updatePresetPlaceholder();
+	}
+}
+
+void drumkv1widget_lv2::updatePresetPlaceholder (void)
+{
+	if (m_pDrumk == nullptr)
+		return;
+
+	QString sPlaceholder = m_pDrumk->presetName();
+	if (!sPlaceholder.isEmpty() && m_pDrumk->isPresetDirty())
+		sPlaceholder += '*';
+
+	setPresetPlaceholder(sPlaceholder);
 }
 
 
